@@ -583,6 +583,7 @@ void Init_libsvm_ext() {
 
   /* Libsvm::Model */
   cModel = rb_define_class_under(mLibsvm, "Model", rb_cObject);
+  rb_undef_alloc_func(cModel);
   // model_alloc not necessary, since we don't ever create, only wrap it.
   rb_define_singleton_method(cModel, "train", cModel_class_train, 2);
   rb_define_singleton_method(cModel, "cross_validation", cModel_class_cross_validation, 3);
