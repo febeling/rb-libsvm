@@ -87,7 +87,7 @@ describe "A Libsvm model" do
     @parameter = create_parameter
     @model = Model.train(@problem, @parameter)
     @file_path = "tmp/svm_model.model"
-    File.delete(@file_path) if File.exists?(@file_path)
+    File.delete(@file_path) if File.exist?(@file_path)
   end
 
   describe "basic operations" do

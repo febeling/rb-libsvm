@@ -15,9 +15,17 @@ VALUE mSvmType;
 
 const struct svm_node TERMINATOR = (struct svm_node) { -1, 0.0 };
 
-static void model_free(struct svm_model *model) {
+static void model_free(void *ptr) {
+  struct svm_model *model = ptr;
   svm_free_and_destroy_model(&model);
 }
+
+static const rb_data_type_t cModel_data_type = {
+  "Libsvm::Model",
+  {0, model_free, 0,},
+  0, 0,
+  RUBY_TYPED_FREE_IMMEDIATELY | RUBY_TYPED_WB_PROTECTED
+};
 
 /* Libsvm::Node */
 static struct svm_node *node_new() {
@@ -28,9 +36,16 @@ static struct svm_node *node_new() {
   return n;
 }
 
-static void node_free(struct svm_node *n) {
-  free(n);
+static void node_free(void *ptr) {
+  free(ptr);
 }
+
+static const rb_data_type_t cNode_data_type = {
+  "Libsvm::Node",
+  {0, node_free, 0,},
+  0, 0,
+  RUBY_TYPED_FREE_IMMEDIATELY | RUBY_TYPED_WB_PROTECTED
+};
 
 static VALUE node_alloc(VALUE cls) {
   struct svm_node *n;
@@ -38,7 +53,7 @@ static VALUE node_alloc(VALUE cls) {
   if(n == NULL)
     rb_raise(rb_eNoMemError, "Not enough memory for allocating Node.");
 
-  return Data_Wrap_Struct(cls, 0, node_free, n);
+  return TypedData_Wrap_Struct(cls, &cNode_data_type, n);
 }
 
 rx_def_accessor(cNode,struct svm_node,int,index);
@@ -53,7 +68,7 @@ static struct svm_problem *problem_new() {
   return n;
 }
 
-static void problem_free(struct svm_problem *n) {
+static void problem_free(void *ptr) {
   /*
      Deliberate no-op, because of this note from the README:
 
@@ -61,14 +76,22 @@ static void problem_free(struct svm_problem *n) {
      not free the memory used by svm_problem if you are still using the
      svm_model produced by svm_train().'
   */
+  (void)ptr;
 }
+
+static const rb_data_type_t cProblem_data_type = {
+  "Libsvm::Problem",
+  {0, problem_free, 0,},
+  0, 0,
+  RUBY_TYPED_FREE_IMMEDIATELY | RUBY_TYPED_WB_PROTECTED
+};
 
 static VALUE problem_alloc(VALUE cls) {
   struct svm_problem *n;
   n = problem_new();
   if(n == NULL)
     rb_raise(rb_eNoMemError, "Not enough memory for allocating Libsvm::Problem.");
-  return Data_Wrap_Struct(cls, 0, problem_free, n);
+  return TypedData_Wrap_Struct(cls, &cProblem_data_type, n);
 }
 
 rx_def_accessor(cProblem,struct svm_problem,int,l);
@@ -88,7 +111,7 @@ static struct svm_node *example_to_internal(VALUE example_ary)
   /* loop its element nodes */
   for(j = 0; j < example_ary_len; ++j) {
     node = rb_ary_entry(example_ary,j);
-    Data_Get_Struct(node,struct svm_node,node_struct);
+    TypedData_Get_Struct(node, struct svm_node, &cNode_data_type, node_struct);
     memcpy(x+j,node_struct,sizeof(struct svm_node));
   }
   /* add terminator */
@@ -140,7 +163,7 @@ static VALUE cProblem_examples_set(VALUE obj,VALUE labels_ary,VALUE examples_ary
     rb_raise(rb_eArgError, "Number of labels (%i) does not match number of features (%i).", num, rx_ary_size(examples_ary));
   }
 
-  Data_Get_Struct(obj, struct svm_problem, prob);
+  TypedData_Get_Struct(obj, struct svm_problem, &cProblem_data_type, prob);
 
   if(prob->l > 0) {
     free(prob->y);
@@ -184,7 +207,7 @@ static VALUE cProblem_examples(VALUE problem) {
   VALUE labels_ary, examples_ary, example_ary, v_node, result;
   int i;
 
-  Data_Get_Struct(problem, struct svm_problem, prob);
+  TypedData_Get_Struct(problem, struct svm_problem, &cProblem_data_type, prob);
 
   labels_ary = rb_ary_new2(prob->l);
   examples_ary = rb_ary_new2(prob->l);
@@ -206,7 +229,7 @@ static VALUE cProblem_examples(VALUE problem) {
 	rb_raise(rb_eNoMemError, "on allocating Libsvm::Node" " %s:%i", __FILE__,__LINE__);
       }
       memcpy(node_copy,node,sizeof(struct svm_node));
-      v_node = Data_Wrap_Struct(cNode,0,node_free,node_copy);
+      v_node = TypedData_Wrap_Struct(cNode, &cNode_data_type, node_copy);
       rb_ary_push(example_ary,v_node);
       ++node;
     }
@@ -230,10 +253,17 @@ static struct svm_parameter *parameter_new() {
   return n;
 }
 
-static void parameter_free(struct svm_parameter *n) {
-  //  svm_destroy_param(n);
-  free(n);
+static void parameter_free(void *ptr) {
+  // svm_destroy_param(ptr);
+  free(ptr);
 }
+
+static const rb_data_type_t cSvmParameter_data_type = {
+  "Libsvm::SvmParameter",
+  {0, parameter_free, 0,},
+  0, 0,
+  RUBY_TYPED_FREE_IMMEDIATELY | RUBY_TYPED_WB_PROTECTED
+};
 
 static VALUE parameter_alloc(VALUE cls) {
   struct svm_parameter *n;
@@ -241,7 +271,7 @@ static VALUE parameter_alloc(VALUE cls) {
   if(n == NULL)
     rb_raise(rb_eNoMemError, "Not enough memory for allocating SvmParameter.");
 
-  return Data_Wrap_Struct(cls, 0, parameter_free, n);
+  return TypedData_Wrap_Struct(cls, &cSvmParameter_data_type, n);
 }
 
 rx_def_accessor(cSvmParameter,struct svm_parameter,int,svm_type)
@@ -258,7 +288,7 @@ static VALUE cSvmParameter_label_weights_set(VALUE obj,VALUE weight_hash) {
   int i;
   VALUE keys,key,val;
 
-  Data_Get_Struct(obj,struct svm_parameter,param);
+  TypedData_Get_Struct(obj, struct svm_parameter, &cSvmParameter_data_type, param);
 
   if(param->nr_weight > 0) {
     free(param->weight);
@@ -287,7 +317,7 @@ static VALUE cSvmParameter_label_weights(VALUE obj) {
   int i;
   VALUE hash,key,val;
 
-  Data_Get_Struct(obj,struct svm_parameter,param);
+  TypedData_Get_Struct(obj, struct svm_parameter, &cSvmParameter_data_type, param);
 
   hash = rb_hash_new();
 
@@ -325,8 +355,8 @@ static VALUE cModel_class_train(VALUE obj,VALUE problem,VALUE parameter) {
   struct svm_model *model;
   const char *check_error;
 
-  Data_Get_Struct(problem, struct svm_problem, prob);
-  Data_Get_Struct(parameter, struct svm_parameter, param);
+  TypedData_Get_Struct(problem, struct svm_problem, &cProblem_data_type, prob);
+  TypedData_Get_Struct(parameter, struct svm_parameter, &cSvmParameter_data_type, param);
 
   check_error = svm_check_parameter(prob, param);
   if(check_error != NULL) {
@@ -334,7 +364,7 @@ static VALUE cModel_class_train(VALUE obj,VALUE problem,VALUE parameter) {
   }
   model = svm_train(prob,param);
 
-  return Data_Wrap_Struct(cModel, 0, model_free, model);
+  return TypedData_Wrap_Struct(cModel, &cModel_data_type, model);
 }
 
 /* call-seq:
@@ -356,7 +386,7 @@ static VALUE cModel_predict(VALUE obj,VALUE example) {
   double class;
 
   x = example_to_internal(example);
-  Data_Get_Struct(obj, struct svm_model, model);
+  TypedData_Get_Struct(obj, struct svm_model, &cModel_data_type, model);
   class = svm_predict(model, x);
 
   free(x);
@@ -390,7 +420,7 @@ static VALUE cModel_predict_probability(VALUE obj,VALUE example) {
   int i;
 
   x = example_to_internal(example);
-  Data_Get_Struct(obj, struct svm_model, model);
+  TypedData_Get_Struct(obj, struct svm_model, &cModel_data_type, model);
   c_estimates = calloc(model->nr_class, sizeof(double));
   if(c_estimates == 0) {
     rb_raise(rb_eNoMemError, "on predict probability estimates allocation" " %s:%i", __FILE__,__LINE__);
@@ -426,7 +456,7 @@ static VALUE cModel_save(VALUE obj, VALUE filename)
   const char *path;
   int rc;
 
-  Data_Get_Struct(obj, struct svm_model, model);
+  TypedData_Get_Struct(obj, struct svm_model, &cModel_data_type, model);
   path = StringValueCStr(filename);
 
   if((rc = svm_save_model(path, model))) {
@@ -447,7 +477,7 @@ static VALUE cModel_save(VALUE obj, VALUE filename)
 static VALUE cModel_svm_type(VALUE obj)
 {
   const struct svm_model *model;
-  Data_Get_Struct(obj, struct svm_model, model);
+  TypedData_Get_Struct(obj, struct svm_model, &cModel_data_type, model);
   return INT2NUM(svm_get_svm_type(model));
 }
 
@@ -462,7 +492,7 @@ static VALUE cModel_svm_type(VALUE obj)
 static VALUE cModel_classes_count(VALUE obj)
 {
   const struct svm_model *model;
-  Data_Get_Struct(obj, struct svm_model, model);
+  TypedData_Get_Struct(obj, struct svm_model, &cModel_data_type, model);
   return INT2NUM(svm_get_nr_class(model));
 }
 
@@ -477,7 +507,7 @@ static VALUE cModel_classes_count(VALUE obj)
 static VALUE cModel_support_vectors_count(VALUE obj)
 {
   const struct svm_model *model;
-  Data_Get_Struct(obj, struct svm_model, model);
+  TypedData_Get_Struct(obj, struct svm_model, &cModel_data_type, model);
   return INT2NUM(svm_get_nr_sv(model));
 }
 
@@ -503,7 +533,7 @@ static VALUE cModel_class_load(VALUE cls, VALUE filename)
   if(model == NULL) {
     rb_raise(rb_eIOError, "unable to load model from file: \"%s\"", path);
   }
-  return Data_Wrap_Struct(cModel, 0, model_free, model);
+  return TypedData_Wrap_Struct(cModel, &cModel_data_type, model);
 }
 
 /* call-seq:
@@ -525,8 +555,8 @@ static VALUE cModel_class_cross_validation(VALUE cls, VALUE problem, VALUE param
   double *target_ptr;
   VALUE target;
 
-  Data_Get_Struct(problem, struct svm_problem, prob);
-  Data_Get_Struct(parameter, struct svm_parameter, param);
+  TypedData_Get_Struct(problem, struct svm_problem, &cProblem_data_type, prob);
+  TypedData_Get_Struct(parameter, struct svm_parameter, &cSvmParameter_data_type, param);
 
   nr_fold = NUM2INT(num_fold);
 

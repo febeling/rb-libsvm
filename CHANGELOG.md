@@ -7,6 +7,9 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 - Upgrade to LIBSVM 3.37.
 - Require Ruby 3.3 or newer.
 
+### Fixed
+- Build on Ruby 4.1, which removed `Data_Wrap_Struct`.
+
 ## [1.4.5] - 2026-12-29
 ### Fixed
 - Silence the Ruby 3.2+ warning about undefining the allocator of `Libsvm::Model`.

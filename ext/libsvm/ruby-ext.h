@@ -20,16 +20,17 @@
 #define rx_def_accessor_as(CLASS,STRUCT,MEMBER_TYPE,ATTR,RNAME)	\
   rx_def_accessor0(CLASS,STRUCT,MEMBER_TYPE,ATTR,RNAME,)
 
+/* CLASS_data_type is the rb_data_type_t for that Ruby class. */
 #define rx_def_accessor0(CLASS,STRUCT,MEMBER_TYPE,ATTR,RNAME,DEREF)  \
   VALUE CLASS ## _ ## RNAME(VALUE obj) {			     \
     STRUCT *struct_var;						     \
-    Data_Get_Struct(obj, STRUCT, struct_var);			     \
+    TypedData_Get_Struct(obj, STRUCT, &CLASS ## _data_type, struct_var); \
     return rx_from_ ## MEMBER_TYPE(DEREF struct_var->ATTR);	     \
   }								     \
 								     \
   VALUE CLASS ## _ ## RNAME ## _set(VALUE obj,VALUE val) {    \
     STRUCT *struct_var;						     \
-    Data_Get_Struct(obj, STRUCT, struct_var);			     \
+    TypedData_Get_Struct(obj, STRUCT, &CLASS ## _data_type, struct_var); \
     DEREF struct_var->ATTR = rx_to_ ## MEMBER_TYPE(val);	     \
     return Qnil;						     \
   }
