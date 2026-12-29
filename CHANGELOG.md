@@ -2,6 +2,10 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.4.6] - 2026-12-29
+### Changed
+- Upgrade to LIBSVM 3.37.
+
 ## [1.4.5] - 2026-12-29
 ### Fixed
 - Silence the Ruby 3.2+ warning about undefining the allocator of `Libsvm::Model`.
