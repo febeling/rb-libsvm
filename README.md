@@ -1,4 +1,5 @@
 [![Gem Version](https://badge.fury.io/rb/rb-libsvm.svg)](http://badge.fury.io/rb/rb-libsvm)
+[![CI](https://github.com/febeling/rb-libsvm/actions/workflows/ci.yml/badge.svg)](https://github.com/febeling/rb-libsvm/actions/workflows/ci.yml)
 
 # rb-libsvm -- Ruby language bindings for LIBSVM
 

@@ -5,6 +5,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 ## [1.4.6] - 2026-12-29
 ### Changed
 - Upgrade to LIBSVM 3.37.
+- Require Ruby 3.3 or newer.
 
 ## [1.4.5] - 2026-12-29
 ### Fixed
